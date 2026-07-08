@@ -206,11 +206,11 @@ const Sidebar = ({ isOpen, isMobile, closeSidebar }) => {
     //   icon: FaCalendarCheck,
     //   route: "/attendance-data",
     // },
-    {
-      title: "Account Deletetion Tickets",
-      icon: RiDeleteBin6Line,
-      route: "/account-deletetion-tickets",
-    },
+    // {
+    //   title: "Account Deletetion Tickets",
+    //   icon: RiDeleteBin6Line,
+    //   route: "/account-deletetion-tickets",
+    // },
   ];
 
   const JrDoctorSideItems = [
