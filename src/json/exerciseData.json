@@ -1,0 +1,19 @@
+{
+  "exercises": [
+    {
+      "name": "SKS Hospital ",
+      "title": ["demo1", "demo2", "demo3"],
+      "value": "SKS"
+    },
+    {
+      "name": "Layers",
+      "title": ["demo1", "demo2", "demo3"],
+      "value": "Layers"
+    },
+    {
+      "name": "Sakthi synergy",
+      "title": ["demo1", "demo2", "demo3"],
+      "value": "Sakthi synergy"
+    }
+  ]
+}
