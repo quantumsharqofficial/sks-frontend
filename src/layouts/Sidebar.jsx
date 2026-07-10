@@ -138,11 +138,11 @@ const Sidebar = ({ isOpen, isMobile, closeSidebar }) => {
       route: "/today-patients",
     },
 
-    {
-      title: "Dashboard",
-      icon: GrDashboard,
-      route: "/consultant-dashboard",
-    },
+    // {
+    //   title: "Dashboard",
+    //   icon: GrDashboard,
+    //   route: "/consultant-dashboard",
+    // },
     {
       title: "View Patients",
       icon: FaUsersViewfinder,
@@ -196,7 +196,7 @@ const Sidebar = ({ isOpen, isMobile, closeSidebar }) => {
     //   icon: FaCalendarCheck,
     //   route: "/attendance",
     // },
-    // {
+    // {  
     //   title: "Salary",
     //   icon: FaSackDollar,
     //   route: "/salary",

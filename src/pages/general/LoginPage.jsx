@@ -40,11 +40,11 @@ const LoginPage = () => {
       ) {
         navigate("/today-patients");
       } else if (normalizedRole.includes("consultant")) {
-        navigate("/consultant-dashboard");
+        navigate("/today-patients");
       } else if (normalizedRole.includes("accounts")) {
         navigate("/bills-and-payments");
       } else {
-        navigate("/consultant-dashboard");
+        navigate("/today-patients");
       }
 
       toast.success("Login successful!");
@@ -109,11 +109,10 @@ const LoginPage = () => {
           <button
             type="submit"
             disabled={loading}
-            className={`w-full py-3 rounded-xl font-semibold text-white transition-all transform ${
-              loading
+            className={`w-full py-3 rounded-xl font-semibold text-white transition-all transform ${loading
                 ? "bg-gray-600 cursor-not-allowed"
                 : "bg-linear-to-r from-pink-500 to-purple-600 hover:from-pink-400 hover:to-purple-500 hover:scale-[1.02]"
-            }`}
+              }`}
           >
             {loading ? (
               <div className="flex justify-center items-center gap-2">
