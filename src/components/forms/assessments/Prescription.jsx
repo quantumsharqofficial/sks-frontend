@@ -1,7 +1,10 @@
 import React, { useState, useEffect } from "react";
+import { Modal } from "antd";
 import Axios from "../../../utils/Axios";
 import { toast } from "react-hot-toast";
 import { useNavigate } from "react-router-dom";
+import VideoUpload from "../../VideoUpload";
+import { resolveVideoUrl } from "../../../utils/videoUrl";
 
 const SpeechRecognition =
   window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -25,6 +28,7 @@ const Prescription = ({ patientID }) => {
   const [rows, setRows] = useState([]);
   const [listeningField, setListeningField] = useState(null);
   const [videoURL, setVideoURL] = useState("");
+  const [videoError, setVideoError] = useState(false);
 
   // Fetch video details
   const getVideoDetails = async () => {
@@ -99,18 +103,21 @@ const Prescription = ({ patientID }) => {
     const selectedUrl = e.target.value;
     setRows((prevRows) => {
       const updatedRows = [...prevRows];
-      const selectedVideoData = updatedRows[index].videoOptions.find(
+      const options =
+        updatedRows[index].videoOptions?.length > 0
+          ? updatedRows[index].videoOptions
+          : getvideoOption(updatedRows[index].selectedCategory);
+      const selectedVideoData = options.find(
         (video) => video.url === selectedUrl
       );
       updatedRows[index] = {
         ...updatedRows[index],
+        videoOptions: options,
         selectedVideo: {
           name: selectedVideoData ? selectedVideoData.title : "",
           url: selectedVideoData ? selectedVideoData.url : "",
         },
       };
-
-      // console.log(selectedUrl);
 
       return updatedRows;
     });
@@ -166,11 +173,10 @@ const Prescription = ({ patientID }) => {
     const isListening = listeningField === field;
     return `
     p-2 rounded-full ml-2 transition-all duration-200
-    ${
-      isListening
+    ${isListening
         ? "bg-red-500 text-white animate-pulse"
         : "bg-gray-200 text-gray-700 hover:bg-gray-300"
-    }
+      }
   `;
   };
 
@@ -285,11 +291,15 @@ const Prescription = ({ patientID }) => {
       try {
         const response = await Axios.get(`/prescribe/patient/${patientID}`);
 
-        if (response.data.response) {
-          setFormData(response?.data?.response[0]);
-          let exercises = response?.data?.response[0]?.exercises;
+        if (
+          Array.isArray(response.data?.response) &&
+          response.data.response.length > 0
+        ) {
+          const latestPrescription = response.data.response[0];
+          setFormData(latestPrescription);
+          const exercises = latestPrescription?.exercises || [];
 
-          const rows = exercises.map((exercise, index) => ({
+          const mappedRows = exercises.map((exercise, index) => ({
             selectedVideo: {
               name: exercise.name,
               url: exercise.url,
@@ -304,23 +314,14 @@ const Prescription = ({ patientID }) => {
             videoOptions: getvideoOption(exercise.category),
           }));
 
-          setRows(rows);
-
-          if (
-            response.data.response.assesmentDate ===
-            new Date().toISOString().split("T")[0]
-          ) {
-            setItemId(response?.data?.response?.ItemId);
-          }
-        } else {
-          setFormData(initialDataform);
+          setRows(mappedRows);
         }
       } catch (error) {
         console.log("Error fetching patient data:", error);
       }
     };
     getData();
-    return () => {};
+    return () => { };
   }, [patientID]);
 
   return (
@@ -437,11 +438,10 @@ const Prescription = ({ patientID }) => {
                     placeholder={
                       listeningField === name ? "🎤 Listening..." : ""
                     }
-                    className={`p-2 border rounded w-full bg-inputbg outline-none ${
-                      listeningField === name
+                    className={`p-2 border rounded w-full bg-inputbg outline-none ${listeningField === name
                         ? "border-red-400"
                         : "border-gray-300"
-                    }`}
+                      }`}
                   />
                   <button
                     type="button"
@@ -491,9 +491,9 @@ const Prescription = ({ patientID }) => {
             </select>
           </div>
         </div>
-        {/* <div className="py-4">
-          <VideoUpload getVideoDetails={getVideoDetails} />
-        </div> */}
+        <div className="py-4">
+          <VideoUpload getVideoDetails={getVideoDetails} categories={data} />
+        </div>
 
         <div className="mt-8">
           <h1 className="text-2xl text-center font-semibold mb-2">
@@ -543,9 +543,11 @@ const Prescription = ({ patientID }) => {
                         className="p-2 border border-gray-300 rounded w-full bg-inputbg"
                       >
                         <option value="">Select a video</option>
-                        {row.videoOptions.map((video, i) => (
+                        {(row.videoOptions?.length > 0
+                          ? row.videoOptions
+                          : getvideoOption(row.selectedCategory)
+                        ).map((video, i) => (
                           <option
-                            option
                             key={`${video.url}-${i}`}
                             value={video.url}
                           >
@@ -555,16 +557,13 @@ const Prescription = ({ patientID }) => {
                       </select>
                     </td>
                     <td>
-                      {/* {console.log(row.selectedVideo.url)} */}
-
                       <button
-                        onClick={(e) => {
-                          e.preventDefault();
-
-                          row.selectedVideo.url &&
-                            setVideoURL(row.selectedVideo.url || "");
-
-                          // console.log(videoURL);
+                        type="button"
+                        onClick={() => {
+                          if (row.selectedVideo.url) {
+                            setVideoError(false);
+                            setVideoURL(row.selectedVideo.url);
+                          }
                         }}
                         disabled={!row.selectedVideo.url}
                         className="px-4 py-1 border border-gray-300 rounded bg-blue-500 text-white hover:bg-blue-600 disabled:bg-gray-400 disabled:cursor-not-allowed"
@@ -675,9 +674,33 @@ const Prescription = ({ patientID }) => {
         </div>
       </form>
 
-      <div>
-        <video src={videoURL} controls />
-      </div>
+      <Modal
+        open={!!videoURL}
+        onCancel={() => {
+          setVideoURL("");
+          setVideoError(false);
+        }}
+        footer={null}
+        centered
+        destroyOnClose
+        width={720}
+      >
+        {videoError ? (
+          <div className="p-6 text-center text-red-600 font-medium">
+            Unable to load video. Please check if the video file exists on the server.
+          </div>
+        ) : (
+          <video
+            key={videoURL}
+            src={resolveVideoUrl(videoURL)}
+            controls
+            autoPlay
+            playsInline
+            onError={() => setVideoError(true)}
+            className="w-full h-96 object-contain rounded-lg bg-black"
+          />
+        )}
+      </Modal>
     </div>
   );
 };

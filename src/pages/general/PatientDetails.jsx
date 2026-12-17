@@ -3,6 +3,7 @@ import { Icon } from "@iconify/react";
 // import { RiArrowRightSLine } from "react-icons/ri";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import Axios from "../../utils/Axios.js";
+import { resolveVideoUrl } from "../../utils/videoUrl.js";
 import {
   BarChart,
   Bar,
@@ -878,7 +879,7 @@ const PatientDetails = () => {
                       {exercise.name}
                     </p>
                     <a
-                      href={exercise.url}
+                      href={resolveVideoUrl(exercise.url)}
                       className="bg-sky-500 cursor-pointer text-white rounded-lg p-2 hover:bg-sky-600 duration-300"
                       target="_blank"
                       rel="noopener noreferrer"

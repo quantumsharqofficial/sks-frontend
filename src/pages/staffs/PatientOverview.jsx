@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import Axios from "../../utils/Axios.js";
+import { resolveVideoUrl } from "../../utils/videoUrl.js";
 import {
   BarChart,
   Bar,
@@ -601,7 +602,7 @@ const PatientOverview = () => {
                       {exercise.name}
                     </p>
                     <a
-                      href={exercise.url}
+                      href={resolveVideoUrl(exercise.url)}
                       className="cursor-pointer text-blue-500 underline rounded-lg p-2 duration-300"
                       target="_blank"
                       rel="noopener noreferrer"

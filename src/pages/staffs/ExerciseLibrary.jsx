@@ -2,23 +2,41 @@ import React, { useEffect, useState } from "react";
 import { Modal } from "antd";
 import Axios from "../../utils/Axios";
 import VideoUpload from "../../components/VideoUpload";
+import { resolveVideoUrl } from "../../utils/videoUrl";
+import { toast } from "react-hot-toast";
 
 const ExerciseLibrary = () => {
   const [data, setData] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState(null);
+  const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedVideo, setSelectedVideo] = useState(null);
+  const [videoError, setVideoError] = useState(false);
   const videosPerPage = 10;
-  console.log(selectedVideo);
+
   // ✅ Fetch all video data
   const getVideoDetails = async () => {
     try {
       const response = await Axios.get("/videos/getAllVideos");
-      setData(response.data.response);
-      setSelectedCategory(response.data.response[0]);
+      const list = Array.isArray(response.data?.response)
+        ? response.data.response
+        : [];
+      setData(list);
+      setSelectedCategory((prev) => {
+        if (prev) {
+          const matched = list.find(
+            (c) => c._id === prev._id || c.categoryName === prev.categoryName
+          );
+          if (matched) return matched;
+        }
+        return list[0] || null;
+      });
     } catch (error) {
       console.error("Error fetching video details:", error);
+      toast.error("Failed to fetch videos");
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -27,7 +45,7 @@ const ExerciseLibrary = () => {
   }, []);
 
   // 🌀 Loading UI
-  if (!selectedCategory)
+  if (loading)
     return (
       <div className="min-h-screen bg-linear-to-br from-blue-50 via-white to-purple-50 flex items-center justify-center">
         <div className="text-center">
@@ -38,8 +56,8 @@ const ExerciseLibrary = () => {
     );
 
   // 🔍 Filter videos by search query (case-insensitive)
-  const filteredVideos = selectedCategory.videoDetails.filter((video) =>
-    video.title.toLowerCase().includes(searchQuery.toLowerCase())
+  const filteredVideos = (selectedCategory?.videoDetails || []).filter((video) =>
+    video.title?.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
   // 📄 Pagination logic (now uses filtered videos)
@@ -61,17 +79,18 @@ const ExerciseLibrary = () => {
 
   const deleVideo = async (id) => {
     try {
-      const response = await Axios.delete(`/videos/delete/${id}`);
-
-      getVideoDetails();
+      await Axios.delete(`/videos/delete/${id}`);
+      toast.success("Video deleted successfully");
+      await getVideoDetails();
     } catch (err) {
-      console.log(err);
+      console.error(err);
+      toast.error("Failed to delete video");
     }
   };
   return (
     <div className="min-h-screen bg-linear-to-br from-blue-50 via-white to-purple-50 py-6 px-4 sm:px-6 lg:px-8">
       <div className="max-w-7xl mx-auto">
-        <VideoUpload getVideoDetails={getVideoDetails} />
+        <VideoUpload getVideoDetails={getVideoDetails} categories={data} />
 
         {/* Header Section */}
         <div className="bg-white rounded-2xl shadow-lg p-6 sm:p-8 mb-6">
@@ -91,7 +110,7 @@ const ExerciseLibrary = () => {
                 Select Category:
               </label>
               <select
-                value={selectedCategory._id}
+                value={selectedCategory?._id || ""}
                 onChange={(e) => handleCategoryChange(e.target.value)}
                 className="w-full sm:w-auto bg-white border-2 border-gray-200 rounded-xl px-4 py-2.5 text-gray-800 font-medium focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-all shadow-sm hover:border-purple-300"
               >
@@ -122,7 +141,7 @@ const ExerciseLibrary = () => {
           <div className="mt-6 pt-6 border-t border-gray-100 flex flex-wrap gap-4">
             <div className="flex items-center gap-2 bg-purple-50 px-4 py-2 rounded-lg">
               <span className="text-purple-600 font-bold text-lg">
-                {selectedCategory.videoDetails.length}
+                {selectedCategory?.videoDetails?.length || 0}
               </span>
               <span className="text-gray-600 text-sm">Total Videos</span>
             </div>
@@ -168,26 +187,31 @@ const ExerciseLibrary = () => {
                         {video.title}
                       </div>
                     </td>
-                    <td className="px-4 sm:px-6 py-4 whitespace-nowrap ">
-                      <button
-                        onClick={() => setSelectedVideo(video.url)}
-                        className="bg-linear-to-r from-purple-600 to-pink-600 text-white px-4 sm:px-6 py-2 rounded-lg text-sm font-semibold hover:shadow-lg hover:scale-105 transition-all duration-200 inline-flex items-center gap-2"
-                      >
-                        <svg
-                          className="w-4 h-4"
-                          fill="currentColor"
-                          viewBox="0 0 20 20"
+                    <td className="px-4 sm:px-6 py-4 whitespace-nowrap">
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => {
+                            setVideoError(false);
+                            setSelectedVideo(video.url);
+                          }}
+                          className="bg-linear-to-r from-purple-600 to-pink-600 text-white px-4 sm:px-6 py-2 rounded-lg text-sm font-semibold hover:shadow-lg hover:scale-105 transition-all duration-200 inline-flex items-center gap-2"
                         >
-                          <path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z" />
-                        </svg>
-                        Watch
-                      </button>
-                      <button
-                        onClick={() => deleVideo(video._id)}
-                        className="bg-linear-to-r from-purple-600 to-pink-600 text-white px-4 sm:px-6 py-2 rounded-lg text-sm font-semibold hover:shadow-lg hover:scale-105 transition-all duration-200 inline-flex items-center gap-2"
-                      >
-                        Delete
-                      </button>
+                          <svg
+                            className="w-4 h-4"
+                            fill="currentColor"
+                            viewBox="0 0 20 20"
+                          >
+                            <path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z" />
+                          </svg>
+                          Watch
+                        </button>
+                        <button
+                          onClick={() => deleVideo(video._id)}
+                          className="bg-red-500 hover:bg-red-600 text-white px-4 sm:px-5 py-2 rounded-lg text-sm font-semibold hover:shadow-lg hover:scale-105 transition-all duration-200 inline-flex items-center gap-2"
+                        >
+                          Delete
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -319,17 +343,30 @@ const ExerciseLibrary = () => {
         {/* Video Modal */}
         <Modal
           open={!!selectedVideo}
-          onCancel={() => setSelectedVideo(null)}
+          onCancel={() => {
+            setSelectedVideo(null);
+            setVideoError(false);
+          }}
           footer={null}
           centered
           destroyOnClose
+          width={720}
         >
-          <video
-            src={selectedVideo}
-            controls
-            autoPlay
-            className="w-full h-96 object-contain rounded-lg"
-          />
+          {videoError ? (
+            <div className="p-6 text-center text-red-600 font-medium">
+              Unable to load video. Please check if the video file exists on the server.
+            </div>
+          ) : (
+            <video
+              key={selectedVideo}
+              src={resolveVideoUrl(selectedVideo)}
+              controls
+              autoPlay
+              playsInline
+              onError={() => setVideoError(true)}
+              className="w-full h-96 object-contain rounded-lg bg-black"
+            />
+          )}
         </Modal>
       </div>
     </div>

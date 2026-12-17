@@ -153,8 +153,8 @@ const PrivacyPolicy = () => {
             If the SKS HOSPITAL app is uninstalled and users are unable to
             reinstall it, there is no risk to your data. If you wish to request
             the deletion of your data, please visit our website at{" "}
-            <a href="https://ram.qsisphysio.com" className="text-blue-600">
-              https://ram.qsisphysio.com
+            <a href="https://skshospital.qsisphysio.com" className="text-blue-600">
+              https://skshospital.qsisphysio.com
             </a>{" "}
             and submit a request. We will contact you promptly to confirm the
             request and securely delete your data.
